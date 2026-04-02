@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Barangay Connect - Lipa City</title>
+  <!-- Leaflet CSS for OpenStreetMap -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="relative h-screen w-screen overflow-hidden font-sans">
+
+  <!-- 1. Full-Screen Interactive Map Background -->
+  <div id="map-background" class="absolute inset-0 z-0"></div>
+
+  <!-- 2. Slim Transparent Navigation Header -->
+  <nav class="absolute top-0 w-full z-20 bg-black/40 backdrop-blur-md border-b border-white/10 px-6 py-3 flex items-center shadow-lg">
+    <svg class="w-7 h-7 text-white mr-3" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+      <path stroke-linecap="round" stroke-linejoin="round" d="M12 21s-8-4.5-8-11.8A8 8 0 0112 2a8 8 0 018 7.2c0 7.3-8 11.8-8 11.8z"></path>
+      <path stroke-linecap="round" stroke-linejoin="round" d="M12 11a2 2 0 100-4 2 2 0 000 4z"></path>
+    </svg>
+    <h1 class="text-white text-xl font-bold tracking-widest">BARANGAY CONNECT</h1>
+  </nav>
+
+  <!-- 3. Main Content Wrapper -->
+  <div class="absolute inset-0 z-10 flex items-center justify-center pointer-events-none">
+    
+    <!-- 4. Glassmorphism Card (pointer-events-auto allows interacting with forms over the map) -->
+    <div class="bg-white/80 backdrop-blur-md p-8 rounded-2xl shadow-2xl w-full max-w-md border border-white/50 pointer-events-auto transition-all duration-300">
+      
+      <!-- Card Headers -->
+      <div class="text-center mb-6">
+        <h2 id="cardTitle" class="text-2xl font-extrabold text-gray-800">Welcome Back</h2>
+        <p id="cardSubtitle" class="text-sm text-gray-600 mt-1">Sign in to report incidents securely</p>
+      </div>
+
+      <!-- ================= LOGIN FORM ================= -->
+      <form id="loginForm" class="space-y-4">
+        <div>
+          <label class="block text-gray-700 text-sm font-bold mb-1" for="email">Email Address</label>
+          <input id="email" type="email" class="w-full px-4 py-2 bg-white/70 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500" placeholder="e.g. resident@lipa.gov.ph" required>
+        </div>
+        <div>
+          <label class="block text-gray-700 text-sm font-bold mb-1" for="password">Password</label>
+          <input id="password" type="password" class="w-full px-4 py-2 bg-white/70 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500" placeholder="••••••••" required>
+        </div>
+        <button type="submit" class="w-full mt-4 bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 rounded-lg shadow-md transition-colors">
+          Login
+        </button>
+        <div class="text-center mt-4">
+          <button type="button" id="showRegisterBtn" class="text-sm text-blue-700 hover:text-blue-900 font-semibold underline">
+            Don't have an account? Register here
+          </button>
+        </div>
+      </form>
+
+      <!-- ================= REGISTRATION FORM (Hidden Default) ================= -->
+      <form id="registerForm" class="space-y-4 hidden">
+        <div>
+          <label class="block text-gray-700 text-sm font-bold mb-1" for="regFullName">Full Name</label>
+          <input id="regFullName" type="text" class="w-full px-4 py-2 bg-white/70 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500" placeholder="Juan Dela Cruz" required>
+        </div>
+        <div>
+          <label class="block text-gray-700 text-sm font-bold mb-1" for="regEmail">Email Address</label>
+          <input id="regEmail" type="email" class="w-full px-4 py-2 bg-white/70 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500" placeholder="juan@lipa.gov.ph" required>
+        </div>
+        <div>
+          <label class="block text-gray-700 text-sm font-bold mb-1" for="residencyStatus">Residency Status</label>
+          <select id="residencyStatus" class="w-full px-4 py-2 bg-white/70 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500" required>
+            <option value="" disabled selected>Select your status...</option>
+            <option value="Resident">Verified Resident (Can Report)</option>
+            <option value="Non-Resident">Non-Resident (View Only)</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-gray-700 text-sm font-bold mb-1" for="regPassword">Create Password</label>
+          <input id="regPassword" type="password" class="w-full px-4 py-2 bg-white/70 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500" placeholder="••••••••" required>
+        </div>
+        <button type="submit" class="w-full mt-4 bg-green-600 hover:bg-green-700 text-white font-bold py-3 rounded-lg shadow-md transition-colors">
+          Create Account
+        </button>
+        <div class="text-center mt-4">
+          <button type="button" id="showLoginBtn" class="text-sm text-gray-600 hover:text-gray-900 font-semibold underline">
+            Already have an account? Back to Login
+          </button>
+        </div>
+      </form>
+
+    </div>
+  </div>
+
+  <!-- Leaflet JS and Custom App Script -->
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script>
+    // 1. Initialize Full-Screen Background Map
+    // Centered on Lipa City, zoom controls removed for a cleaner background look
+    const map = L.map('map-background', {
+      zoomControl: false, 
+      scrollWheelZoom: false // Prevents accidental zooming when scrolling the page
+    }).setView([13.9419, 121.1644], 14);
+
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      maxZoom: 19,
+      attribution: '© OpenStreetMap'
+    }).addTo(map);
+
+    // 2. Authentication Flow & Routing Logic
+    // Immediately check if user is already logged in
+    const token = localStorage.getItem('jwt_token');
+    const role = localStorage.getItem('user_role');
+    
+    if (token) {
+      if (role === 'resident' || role === 'non-resident') {
+        window.location.href = 'resident-dashboard.html';
+      } else if (role === 'official') {
+        window.location.href = 'admin-dashboard.html';
+      }
+    }
+
+    // 3. UI Toggle Logic
+    document.getElementById('showRegisterBtn').addEventListener('click', () => {
+      document.getElementById('loginForm').classList.add('hidden');
+      document.getElementById('registerForm').classList.remove('hidden');
+      document.getElementById('cardTitle').innerText = 'Create Account';
+      document.getElementById('cardSubtitle').innerText = 'Join Barangay Connect today';
+    });
+
+    document.getElementById('showLoginBtn').addEventListener('click', () => {
+      document.getElementById('registerForm').classList.add('hidden');
+      document.getElementById('loginForm').classList.remove('hidden');
+      document.getElementById('cardTitle').innerText = 'Welcome Back';
+      document.getElementById('cardSubtitle').innerText = 'Sign in to report incidents securely';
+    });
+
+    // 4. Form Submission Logic
+    document.getElementById('loginForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const email = document.getElementById('email').value;
+      const password = document.getElementById('password').value;
+
+      const res = await fetch('/api/auth/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email, password })
+      });
+      const data = await res.json();
+
+      if (res.ok) {
+        localStorage.setItem('jwt_token', data.token);
+        localStorage.setItem('user_role', data.role);
+        localStorage.setItem('user_id', data.userId);
+        
+        // Redirect based on role
+        if (data.role === 'official') {
+          window.location.href = 'admin-dashboard.html';
+        } else {
+          window.location.href = 'resident-dashboard.html';
+        }
+      } else {
+        alert(`Login Failed: ${data.error}`);
+      }
+    });
+
+    document.getElementById('registerForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const payload = {
+        fullName: document.getElementById('regFullName').value,
+        email: document.getElementById('regEmail').value,
+        password: document.getElementById('regPassword').value,
+        residencyStatus: document.getElementById('residencyStatus').value
+      };
+
+      const res = await fetch('/api/auth/register', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+      const data = await res.json();
+      
+      if (res.ok) {
+        alert('Account Created Successfully! Please login.');
+        document.getElementById('showLoginBtn').click();
+      } else {
+        alert(`Registration Error: ${data.error}`);
+      }
+    });
+  </script>
+</body>
+</html>

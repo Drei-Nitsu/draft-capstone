@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Login - Lipa Safety App</title>
+  <!-- Tailwind CSS via CDN for rapid styling -->
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gray-100 flex items-center justify-center h-screen">
+
+  <div class="bg-white p-8 rounded-lg shadow-lg w-full max-w-md border-t-4 border-blue-600">
+    <h2 id="formTitle" class="text-2xl font-bold mb-2 text-center text-gray-800">Barangay Safety System</h2>
+    <p class="text-sm text-center text-gray-500 mb-6">Lipa City Official Portal</p>
+    
+    <form id="loginForm">
+      <div class="mb-4">
+        <label class="block text-gray-700 text-sm font-bold mb-2" for="email">Email / Username</label>
+        <input id="email" type="email" class="w-full px-3 py-2 border border-gray-300 rounded focus:outline-none focus:border-blue-500" placeholder="e.g. resident@lipa.gov.ph" required>
+      </div>
+      <div class="mb-6">
+        <label class="block text-gray-700 text-sm font-bold mb-2" for="password">Password</label>
+        <input id="password" type="password" class="w-full px-3 py-2 border border-gray-300 rounded focus:outline-none focus:border-blue-500" placeholder="••••••••" required>
+      </div>
+      <button type="submit" class="w-full bg-blue-600 text-white font-bold py-2 px-4 rounded hover:bg-blue-700 transition duration-200">Login to Account</button>
+    </form>
+    
+    <!-- Registration Form (Hidden by default) -->
+    <form id="registerForm" class="hidden">
+      <div class="mb-4">
+        <label class="block text-gray-700 text-sm font-bold mb-2" for="regFullName">Full Name</label>
+        <input id="regFullName" type="text" class="w-full px-3 py-2 border border-gray-300 rounded focus:outline-none focus:border-blue-500" placeholder="e.g. Juan Dela Cruz" required>
+      </div>
+      <div class="mb-4">
+        <label class="block text-gray-700 text-sm font-bold mb-2" for="regEmail">Email Address</label>
+        <input id="regEmail" type="email" class="w-full px-3 py-2 border border-gray-300 rounded focus:outline-none focus:border-blue-500" placeholder="e.g. juan@gmail.com" required>
+      </div>
+      <div class="mb-6">
+        <label class="block text-gray-700 text-sm font-bold mb-2" for="regPassword">Create Password</label>
+        <input id="regPassword" type="password" class="w-full px-3 py-2 border border-gray-300 rounded focus:outline-none focus:border-blue-500" placeholder="••••••••" required>
+      </div>
+      <button type="submit" class="w-full bg-green-600 text-white font-bold py-2 px-4 rounded hover:bg-green-700 transition duration-200">Create Account</button>
+    </form>
+
+    <div class="mt-6 text-center flex flex-col gap-2">
+      <div id="loginToggle" class="text-sm text-gray-600">
+        New Resident? <button type="button" id="showRegisterBtn" class="text-blue-600 hover:underline font-semibold">Register for Access</button>
+      </div>
+      <div id="registerToggle" class="text-sm text-gray-600 hidden">
+        Already have an account? <button type="button" id="showLoginBtn" class="text-blue-600 hover:underline font-semibold">Back to Login</button>
+      </div>
+      <div class="text-sm">
+        <button id="guestBtn" class="text-gray-500 hover:text-gray-800 underline">Continue as Guest (View Only)</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    document.getElementById('loginForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const email = document.getElementById('email').value;
+      const password = document.getElementById('password').value;
+
+      const res = await fetch('/api/auth/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email, password })
+      });
+      const data = await res.json();
+
+      if (res.ok && data.token) {
+        // Save the JWT and Role into the browser's local storage
+        localStorage.setItem('jwt_token', data.token);
+        localStorage.setItem('user_role', data.role);
+        window.location.href = 'index.html'; // Redirect to main map
+      } else {
+        alert(data.error);
+      }
+    });
+
+    // Toggle to Registration Form
+    document.getElementById('showRegisterBtn').addEventListener('click', () => {
+      document.getElementById('loginForm').classList.add('hidden');
+      document.getElementById('registerForm').classList.remove('hidden');
+      document.getElementById('loginToggle').classList.add('hidden');
+      document.getElementById('registerToggle').classList.remove('hidden');
+      document.getElementById('formTitle').innerText = "Register New Account";
+    });
+
+    // Toggle to Login Form
+    document.getElementById('showLoginBtn').addEventListener('click', () => {
+      document.getElementById('registerForm').classList.add('hidden');
+      document.getElementById('loginForm').classList.remove('hidden');
+      document.getElementById('registerToggle').classList.add('hidden');
+      document.getElementById('loginToggle').classList.remove('hidden');
+      document.getElementById('formTitle').innerText = "Barangay Safety System";
+    });
+
+    // Handle Registration Submit
+    document.getElementById('registerForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const fullName = document.getElementById('regFullName').value;
+      const email = document.getElementById('regEmail').value;
+      const password = document.getElementById('regPassword').value;
+
+      const res = await fetch('/api/auth/register', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ fullName, email, password })
+      });
+      const data = await res.json();
+      alert(data.message || data.error);
+      if (res.ok) document.getElementById('showLoginBtn').click(); // Switch back to login upon success
+    });
+
+    document.getElementById('guestBtn').addEventListener('click', () => {
+      localStorage.setItem('user_role', 'non-resident');
+      localStorage.removeItem('jwt_token');
+      window.location.href = 'index.html';
+    });
+  </script>
+</body>
+</html>
